@@ -18,6 +18,12 @@
     <main>
         <h2>Our Clothing Collection</h2>
 
+<p class="cart-counter">
+    🛒 Cart Items: {{ cart_count }}
+</p>
+<a href="{{ url_for('cart') }}" class="cart-link">
+    View Shopping Cart
+</a>
         <div class="products">
 
             {% for product in products %}
@@ -40,7 +46,12 @@
 
     <p>Stock: {{ product.stock }}</p>
 
-    <button>Add to Cart</button>
+    <form action="{{ url_for('add_to_cart', product_id=product.id) }}"
+      method="POST">
+
+    <button type="submit">Add to Cart</button>
+
+</form>
 
 </div>
 
