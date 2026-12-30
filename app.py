@@ -14,7 +14,7 @@ from flask import (
 )
 from db import get_db_connection
 
-from werkzeug.security import generate_password_hash
+from werkzeug.security import generate_password_hash, check_password_hash
 
 # Load environment variables
 load_dotenv()
@@ -235,7 +235,60 @@ def register():
     return render_template("register.html")
 
 
+@app.route("/login", methods=["GET", "POST"])
+def login():
 
+    if request.method == "POST":
+
+        email = request.form["email"].strip().lower()
+        password = request.form["password"]
+
+        connection = None
+        cursor = None
+
+        try:
+            connection = get_db_connection()
+            cursor = connection.cursor(dictionary=True)
+
+            cursor.execute(
+                "SELECT * FROM users WHERE email = %s",
+                (email,)
+            )
+
+            user = cursor.fetchone()
+
+            if user and check_password_hash(user["password"], password):
+
+                session["user_id"] = user["id"]
+                session["user_name"] = user["name"]
+
+                flash("Login successful! Welcome back.")
+                return redirect(url_for("home"))
+
+            flash("Invalid email or password.")
+            return redirect(url_for("login"))
+
+        except Exception:
+            flash("Login failed. Please try again.")
+            return redirect(url_for("login"))
+
+        finally:
+            if cursor:
+                cursor.close()
+
+            if connection:
+                connection.close()
+
+    return render_template("login.html")
+
+@app.route("/logout")
+def logout():
+
+    session.clear()
+
+    flash("You have been logged out successfully.")
+
+    return redirect(url_for("home"))
 
 
 
