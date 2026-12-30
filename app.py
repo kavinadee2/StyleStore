@@ -15,6 +15,7 @@ from flask import (
 from db import get_db_connection
 
 from werkzeug.security import generate_password_hash, check_password_hash
+from functools import wraps
 
 # Load environment variables
 load_dotenv()
@@ -23,6 +24,19 @@ app = Flask(__name__)
 
 # Configure Flask session security
 app.secret_key = os.environ["FLASK_SECRET_KEY"]
+
+def login_required(route_function):
+
+    @wraps(route_function)
+    def wrapper(*args, **kwargs):
+
+        if "user_id" not in session:
+            flash("Please login to continue.", "error")
+            return redirect(url_for("login"))
+
+        return route_function(*args, **kwargs)
+
+    return wrapper
 
 
 @app.route("/")
@@ -76,6 +90,7 @@ def add_to_cart(product_id):
 
 
 @app.route("/cart")
+#@login_required # i allowed users to view the cart without logging in
 def cart():
 
     # Get cart from Flask session
@@ -182,7 +197,7 @@ def register():
         password = request.form["password"]
 
         if not name or not email or len(password) < 8:
-            flash("Please enter valid details. Password must be at least 8 characters.")
+            flash("Please enter valid details. Password must be at least 8 characters.", "error")
             return redirect(url_for("register"))
 
         connection = None
@@ -200,7 +215,7 @@ def register():
             existing_user = cursor.fetchone()
 
             if existing_user:
-                flash("This email is already registered.")
+                flash("This email is already registered.", "error")
                 return redirect(url_for("register"))
 
             hashed_password = generate_password_hash(password)
@@ -215,14 +230,14 @@ def register():
 
             connection.commit()
 
-            flash("Registration successful! Your account has been created.")
+            flash("Registration successful! Your account has been created.", "success")
             return redirect(url_for("home"))
 
         except Exception:
             if connection:
                 connection.rollback()
 
-            flash("Registration failed. Please try again.")
+            flash("Registration failed. Please try again.", "error")
             return redirect(url_for("register"))
 
         finally:
@@ -262,14 +277,14 @@ def login():
                 session["user_id"] = user["id"]
                 session["user_name"] = user["name"]
 
-                flash("Login successful! Welcome back.")
+                flash("Login successful! Welcome back.", "success")
                 return redirect(url_for("home"))
 
-            flash("Invalid email or password.")
+            flash("Invalid email or password.", "error")
             return redirect(url_for("login"))
 
         except Exception:
-            flash("Login failed. Please try again.")
+            flash("Login failed. Please try again.", "error")
             return redirect(url_for("login"))
 
         finally:
@@ -285,12 +300,125 @@ def login():
 def logout():
 
     session.clear()
-
-    flash("You have been logged out successfully.")
+    flash("You have been logged out successfully.", "success")
 
     return redirect(url_for("home"))
 
+@app.route("/checkout", methods=["GET", "POST"])
+@login_required
+def checkout():
 
+    cart_data = session.get("cart", {})
+
+    if not cart_data:
+        flash("Your shopping cart is empty.", "error")
+        return redirect(url_for("cart"))
+
+    if request.method == "POST":
+
+        name = request.form["name"].strip()
+        phone = request.form["phone"].strip()
+        address = request.form["address"].strip()
+        city = request.form["city"].strip()
+
+        if not name or not phone or not address or not city:
+            flash("Please complete all delivery details.", "error")
+            return redirect(url_for("checkout"))
+
+        connection = None
+        cursor = None
+
+        try:
+            connection = get_db_connection()
+            cursor = connection.cursor(dictionary=True)
+
+            # Get current product information from database
+            cursor.execute("SELECT * FROM products")
+            products = cursor.fetchall()
+
+            product_dict = {
+                str(product["id"]): product
+                for product in products
+            }
+
+            total = Decimal("0.00")
+            order_items = []
+
+            for product_id, quantity in cart_data.items():
+
+                product = product_dict.get(str(product_id))
+
+                if product is None:
+                    raise ValueError("A product in your cart is unavailable.")
+
+                price = Decimal(str(product["price"]))
+                subtotal = price * quantity
+                total += subtotal
+
+                order_items.append({
+                    "product_id": product["id"],
+                    "quantity": quantity,
+                    "price": price
+                })
+
+            # Save order
+            cursor.execute(
+                """
+                INSERT INTO orders
+                (user_id, name, phone, address, city, total)
+                VALUES (%s, %s, %s, %s, %s, %s)
+                """,
+                (
+                    session["user_id"],
+                    name,
+                    phone,
+                    address,
+                    city,
+                    total
+                )
+            )
+
+            order_id = cursor.lastrowid
+
+            # Save order products
+            for item in order_items:
+
+                cursor.execute(
+                    """
+                    INSERT INTO order_items
+                    (order_id, product_id, quantity, price)
+                    VALUES (%s, %s, %s, %s)
+                    """,
+                    (
+                        order_id,
+                        item["product_id"],
+                        item["quantity"],
+                        item["price"]
+                    )
+                )
+
+            connection.commit()
+
+            session["cart"] = {}
+
+            flash("Your order has been placed successfully!", "success")
+            return redirect(url_for("home"))
+
+        except Exception:
+            if connection:
+                connection.rollback()
+
+            flash("Unable to place your order. Please try again.", "error")
+            return redirect(url_for("checkout"))
+
+        finally:
+            if cursor:
+                cursor.close()
+
+            if connection:
+                connection.close()
+
+    return render_template("checkout.html")
 
 if __name__ == "__main__":
     app.run(debug=True)
