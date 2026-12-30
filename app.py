@@ -3,8 +3,18 @@ import os
 from dotenv import load_dotenv
 from decimal import Decimal
 
-from flask import Flask, render_template, redirect, url_for, session
+from flask import (
+    Flask,
+    render_template,
+    redirect,
+    url_for,
+    session,
+    request,
+    flash
+)
 from db import get_db_connection
+
+from werkzeug.security import generate_password_hash
 
 # Load environment variables
 load_dotenv()
@@ -159,6 +169,70 @@ def remove_from_cart(product_id):
 def clear_cart():
     session["cart"] = {}
     return redirect(url_for("cart"))
+
+
+
+@app.route("/register", methods=["GET", "POST"])
+def register():
+
+    if request.method == "POST":
+
+        name = request.form["name"].strip()
+        email = request.form["email"].strip().lower()
+        password = request.form["password"]
+
+        if not name or not email or len(password) < 8:
+            flash("Please enter valid details. Password must be at least 8 characters.")
+            return redirect(url_for("register"))
+
+        connection = None
+        cursor = None
+
+        try:
+            connection = get_db_connection()
+            cursor = connection.cursor(dictionary=True)
+
+            cursor.execute(
+                "SELECT id FROM users WHERE email = %s",
+                (email,)
+            )
+
+            existing_user = cursor.fetchone()
+
+            if existing_user:
+                flash("This email is already registered.")
+                return redirect(url_for("register"))
+
+            hashed_password = generate_password_hash(password)
+
+            cursor.execute(
+                """
+                INSERT INTO users (name, email, password)
+                VALUES (%s, %s, %s)
+                """,
+                (name, email, hashed_password)
+            )
+
+            connection.commit()
+
+            flash("Registration successful! Your account has been created.")
+            return redirect(url_for("home"))
+
+        except Exception:
+            if connection:
+                connection.rollback()
+
+            flash("Registration failed. Please try again.")
+            return redirect(url_for("register"))
+
+        finally:
+            if cursor:
+                cursor.close()
+
+            if connection:
+                connection.close()
+
+    return render_template("register.html")
 
 
 
