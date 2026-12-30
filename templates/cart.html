@@ -86,6 +86,11 @@
                     Total: Rs. {{ "%.2f"|format(total) }}
                 </h2>
             </div>
+            
+    <a href="{{ url_for('checkout') }}" class="checkout-button">
+        Proceed to Checkout
+    </a>
+
 
 <form action="{{ url_for('clear_cart') }}" method="POST">
     <button type="submit" class="clear-cart-button">
