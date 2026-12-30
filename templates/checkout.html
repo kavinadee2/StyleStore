@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Checkout - StyleStore</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <header>
+        <h1>StyleStore</h1>
+        <p>Complete Your Order</p>
+    </header>
+
+    <main class="checkout-container">
+
+        <h2>Delivery Information</h2>
+
+        <form action="{{ url_for('checkout') }}" method="POST">
+
+            <label>Full Name</label>
+            <input type="text" name="name" required>
+
+            <label>Phone Number</label>
+            <input type="tel" name="phone" required>
+
+            <label>Delivery Address</label>
+            <textarea name="address" rows="4" required></textarea>
+
+            <label>City</label>
+            <input type="text" name="city" required>
+
+            <button type="submit">Place Order</button>
+
+        </form>
+
+        <p>
+            <a href="{{ url_for('cart') }}">Back to Shopping Cart</a>
+        </p>
+
+    </main>
+
+</body>
+</html>
