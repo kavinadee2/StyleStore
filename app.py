@@ -402,7 +402,7 @@ def checkout():
             session["cart"] = {}
 
             flash("Your order has been placed successfully!", "success")
-            return redirect(url_for("home"))
+            return redirect(url_for("order_confirmation", order_id=order_id))
 
         except Exception:
             if connection:
@@ -419,6 +419,52 @@ def checkout():
                 connection.close()
 
     return render_template("checkout.html")
+
+@app.route("/order-confirmation/<int:order_id>")
+@login_required
+def order_confirmation(order_id):
+
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+
+    # Get order details
+    cursor.execute(
+        """
+        SELECT * FROM orders
+        WHERE id = %s AND user_id = %s
+        """,
+        (order_id, session["user_id"])
+    )
+
+    order = cursor.fetchone()
+
+    if order is None:
+        cursor.close()
+        connection.close()
+        return "Order not found", 404
+
+    # Get ordered products
+    cursor.execute(
+        """
+        SELECT order_items.*, products.name
+        FROM order_items
+        JOIN products
+        ON order_items.product_id = products.id
+        WHERE order_items.order_id = %s
+        """,
+        (order_id,)
+    )
+
+    order_items = cursor.fetchall()
+
+    cursor.close()
+    connection.close()
+
+    return render_template(
+        "order_confirmation.html",
+        order=order,
+        order_items=order_items
+    )
 
 if __name__ == "__main__":
     app.run(debug=True)
