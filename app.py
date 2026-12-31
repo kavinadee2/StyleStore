@@ -38,6 +38,36 @@ def login_required(route_function):
 
     return wrapper
 
+def admin_required(route_function):
+
+    @wraps(route_function)
+    def wrapper(*args, **kwargs):
+
+        if "user_id" not in session:
+            flash("Please login to continue.", "error")
+            return redirect(url_for("login"))
+
+        connection = get_db_connection()
+        cursor = connection.cursor(dictionary=True)
+
+        cursor.execute(
+            "SELECT role FROM users WHERE id = %s",
+            (session["user_id"],)
+        )
+
+        user = cursor.fetchone()
+
+        cursor.close()
+        connection.close()
+
+        if not user or user["role"] != "admin":
+            flash("Access denied. Admins only.", "error")
+            return redirect(url_for("home"))
+
+        return route_function(*args, **kwargs)
+
+    return wrapper
+
 
 @app.route("/")
 def home():
@@ -491,6 +521,37 @@ def my_orders():
     return render_template(
         "my_orders.html",
         orders=orders
+    )
+
+@app.route("/admin")
+@admin_required
+def admin_dashboard():
+
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+
+    # Count total products
+    cursor.execute("SELECT COUNT(*) AS total_products FROM products")
+    products = cursor.fetchone()
+
+    # Count total customers
+    cursor.execute(
+        "SELECT COUNT(*) AS total_customers FROM users WHERE role = 'customer'"
+    )
+    customers = cursor.fetchone()
+
+    # Count total orders
+    cursor.execute("SELECT COUNT(*) AS total_orders FROM orders")
+    orders = cursor.fetchone()
+
+    cursor.close()
+    connection.close()
+
+    return render_template(
+        "admin_dashboard.html",
+        total_products=products["total_products"],
+        total_customers=customers["total_customers"],
+        total_orders=orders["total_orders"]
     )
 
 if __name__ == "__main__":
