@@ -466,5 +466,32 @@ def order_confirmation(order_id):
         order_items=order_items
     )
 
+@app.route("/my-orders")
+@login_required
+def my_orders():
+
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+
+    cursor.execute(
+        """
+        SELECT *
+        FROM orders
+        WHERE user_id = %s
+        ORDER BY created_at DESC
+        """,
+        (session["user_id"],)
+    )
+
+    orders = cursor.fetchall()
+
+    cursor.close()
+    connection.close()
+
+    return render_template(
+        "my_orders.html",
+        orders=orders
+    )
+
 if __name__ == "__main__":
     app.run(debug=True)
