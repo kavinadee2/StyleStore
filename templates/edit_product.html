@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Edit Product - StyleStore</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <header>
+        <h1>StyleStore Admin</h1>
+        <p>Edit Product</p>
+
+        <nav>
+            <a href="{{ url_for('admin_dashboard') }}">Dashboard</a>
+            <a href="{{ url_for('admin_products') }}">Manage Products</a>
+            <a href="{{ url_for('logout') }}">Logout</a>
+        </nav>
+    </header>
+
+    <main class="admin-container">
+
+        <h2>Edit Product Details</h2>
+
+        <form method="POST"
+              action="{{ url_for('edit_product', product_id=product.id) }}"
+              class="admin-form">
+
+            <label>Product Name</label>
+            <input type="text" name="name"
+                   value="{{ product.name }}" required>
+
+            <label>Description</label>
+            <textarea name="description" required>{{ product.description }}</textarea>
+
+            <label>Price (Rs.)</label>
+            <input type="number" name="price"
+                   value="{{ product.price }}"
+                   min="0.01" step="0.01" required>
+
+            <label>Category</label>
+            <input type="text" name="category"
+                   value="{{ product.category }}" required>
+
+            <label>Stock Quantity</label>
+            <input type="number" name="stock"
+                   value="{{ product.stock }}"
+                   min="0" required>
+
+            <label>Image Filename</label>
+            <input type="text" name="image_url"
+                   value="{{ product.image_url }}" required>
+
+            <button type="submit">Update Product</button>
+
+        </form>
+
+    </main>
+
+</body>
+</html>
