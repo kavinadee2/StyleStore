@@ -553,6 +553,175 @@ def admin_dashboard():
         total_customers=customers["total_customers"],
         total_orders=orders["total_orders"]
     )
+@app.route("/admin/products")
+@admin_required
+def admin_products():
+
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+
+    cursor.execute("SELECT * FROM products ORDER BY id DESC")
+    products = cursor.fetchall()
+
+    cursor.close()
+    connection.close()
+
+    return render_template(
+        "admin_products.html",
+        products=products
+    )
+
+@app.route("/admin/products/add", methods=["GET", "POST"])
+@admin_required
+def add_product():
+
+    if request.method == "POST":
+
+        name = request.form["name"].strip()
+        description = request.form["description"].strip()
+        price = request.form["price"]
+        category = request.form["category"].strip()
+        stock = request.form["stock"]
+        image_url = request.form["image_url"].strip()
+
+        if not name or not description or not category:
+            flash("Please complete all required fields.", "error")
+            return redirect(url_for("add_product"))
+
+        connection = get_db_connection()
+        cursor = connection.cursor()
+
+        cursor.execute(
+            """
+            INSERT INTO products
+            (name, description, price, category, stock, image_url)
+            VALUES (%s, %s, %s, %s, %s, %s)
+            """,
+            (name, description, price, category, stock, image_url)
+        )
+
+        connection.commit()
+
+        cursor.close()
+        connection.close()
+
+        flash("Product added successfully!", "success")
+        return redirect(url_for("admin_products"))
+
+    return render_template("add_product.html")
+
+@app.route("/admin/products/edit/<int:product_id>", methods=["GET", "POST"])
+@admin_required
+def edit_product(product_id):
+
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+
+    if request.method == "POST":
+
+        name = request.form["name"].strip()
+        description = request.form["description"].strip()
+        price = request.form["price"]
+        category = request.form["category"].strip()
+        stock = request.form["stock"]
+        image_url = request.form["image_url"].strip()
+
+        try:
+            price = Decimal(price)
+            stock = int(stock)
+
+            if price <= 0 or stock < 0:
+                raise ValueError
+
+            if not name or not description or not category or not image_url:
+                raise ValueError
+
+        except (ValueError, Exception):
+            cursor.close()
+            connection.close()
+            flash("Please enter valid product details.", "error")
+            return redirect(url_for("edit_product", product_id=product_id))
+
+        cursor.execute(
+            """
+            UPDATE products
+            SET name = %s,
+                description = %s,
+                price = %s,
+                category = %s,
+                stock = %s,
+                image_url = %s
+            WHERE id = %s
+            """,
+            (name, description, price, category, stock, image_url, product_id)
+        )
+
+        connection.commit()
+        cursor.close()
+        connection.close()
+
+        flash("Product updated successfully!", "success")
+        return redirect(url_for("admin_products"))
+
+    cursor.execute(
+        "SELECT * FROM products WHERE id = %s",
+        (product_id,)
+    )
+
+    product = cursor.fetchone()
+
+    cursor.close()
+    connection.close()
+
+    if product is None:
+        return "Product not found", 404
+
+    return render_template("edit_product.html", product=product)
+
+@app.route("/admin/products/delete/<int:product_id>", methods=["POST"])
+@admin_required
+def delete_product(product_id):
+
+    connection = get_db_connection()
+    cursor = connection.cursor()
+
+    try:
+        # Check whether product exists in previous orders
+        cursor.execute(
+            "SELECT COUNT(*) FROM order_items WHERE product_id = %s",
+            (product_id,)
+        )
+
+        order_count = cursor.fetchone()[0]
+
+        if order_count > 0:
+            flash(
+                "Cannot delete this product because it exists in order history.",
+                "error"
+            )
+            return redirect(url_for("admin_products"))
+
+        # Delete product
+        cursor.execute(
+            "DELETE FROM products WHERE id = %s",
+            (product_id,)
+        )
+
+        if cursor.rowcount == 0:
+            flash("Product not found.", "error")
+        else:
+            connection.commit()
+            flash("Product deleted successfully!", "success")
+
+    except Exception:
+        connection.rollback()
+        flash("Unable to delete product. Please try again.", "error")
+
+    finally:
+        cursor.close()
+        connection.close()
+
+    return redirect(url_for("admin_products"))
 
 if __name__ == "__main__":
     app.run(debug=True)
