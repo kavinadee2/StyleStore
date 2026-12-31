@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Add Product - StyleStore</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <header>
+        <h1>StyleStore Admin</h1>
+        <p>Add New Product</p>
+
+        <nav>
+            <a href="{{ url_for('admin_dashboard') }}">Dashboard</a>
+            <a href="{{ url_for('admin_products') }}">Manage Products</a>
+            <a href="{{ url_for('logout') }}">Logout</a>
+        </nav>
+    </header>
+
+    <main class="admin-container">
+
+        <h2>Product Details</h2>
+
+        <form method="POST"
+              action="{{ url_for('add_product') }}"
+              class="admin-form">
+
+            <label>Product Name</label>
+            <input type="text" name="name" required>
+
+            <label>Description</label>
+            <textarea name="description" required></textarea>
+
+            <label>Price (Rs.)</label>
+            <input type="number" name="price"
+                   min="0.01" step="0.01" required>
+
+            <label>Category</label>
+            <input type="text" name="category" required>
+
+            <label>Stock Quantity</label>
+            <input type="number" name="stock"
+                   min="0" required>
+
+            <label>Image Filename</label>
+            <input type="text" name="image_url"
+                   placeholder="tshirt.jfif" required>
+
+            <button type="submit">Add Product</button>
+
+        </form>
+
+    </main>
+
+</body>
+</html>
