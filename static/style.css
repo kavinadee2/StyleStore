@@ -409,3 +409,38 @@ button:hover {
 .checkout-button:hover {
     background-color: #444;
 }
+
+/* Order Confirmation Page */
+
+.confirmation-container {
+    max-width: 700px;
+    margin: 40px auto;
+    padding: 30px;
+    background-color: white;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+}
+
+.confirmation-container h2 {
+    text-align: center;
+    color: #222;
+}
+
+.confirmation-container h3 {
+    margin-top: 25px;
+    border-bottom: 1px solid #ddd;
+    padding-bottom: 8px;
+}
+
+.confirmation-item {
+    padding: 10px;
+    margin: 10px 0;
+    background-color: #f5f5f5;
+    border-radius: 5px;
+}
+
+.confirmation-container .continue-shopping {
+    display: block;
+    width: fit-content;
+    margin: 25px auto 0;
+}
