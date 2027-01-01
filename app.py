@@ -748,5 +748,126 @@ def admin_customers():
         customers=customers
     )
 
+@app.route("/admin/orders")
+@admin_required
+def admin_orders():
+
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+
+    cursor.execute(
+        """
+        SELECT
+            orders.id,
+            orders.name,
+            orders.phone,
+            orders.city,
+            orders.total,
+            orders.status,
+            orders.created_at,
+            users.email
+        FROM orders
+        JOIN users ON orders.user_id = users.id
+        ORDER BY orders.created_at DESC
+        """
+    )
+
+    orders = cursor.fetchall()
+
+    cursor.close()
+    connection.close()
+
+    return render_template(
+        "admin_orders.html",
+        orders=orders
+    )
+
+@app.route("/admin/orders/<int:order_id>")
+@admin_required
+def admin_order_details(order_id):
+
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+
+    cursor.execute(
+        """
+        SELECT *
+        FROM orders
+        WHERE id = %s
+        """,
+        (order_id,)
+    )
+
+    order = cursor.fetchone()
+
+    if not order:
+        cursor.close()
+        connection.close()
+        flash("Order not found.", "error")
+        return redirect(url_for("admin_orders"))
+
+    cursor.execute(
+        """
+        SELECT
+            order_items.quantity,
+            order_items.price,
+            products.name
+        FROM order_items
+        JOIN products ON order_items.product_id = products.id
+        WHERE order_items.order_id = %s
+        """,
+        (order_id,)
+    )
+
+    items = cursor.fetchall()
+
+    cursor.close()
+    connection.close()
+
+    return render_template(
+        "admin_order_details.html",
+        order=order,
+        items=items
+    )
+
+@app.route("/admin/orders/update-status/<int:order_id>", methods=["POST"])
+@admin_required
+def update_order_status(order_id):
+
+    new_status = request.form.get("status")
+
+    allowed_statuses = [
+        "Pending",
+        "Processing",
+        "Shipped",
+        "Delivered",
+        "Cancelled"
+    ]
+
+    if new_status not in allowed_statuses:
+        flash("Invalid order status.", "error")
+        return redirect(url_for("admin_order_details", order_id=order_id))
+
+    connection = get_db_connection()
+    cursor = connection.cursor()
+
+    cursor.execute(
+        """
+        UPDATE orders
+        SET status = %s
+        WHERE id = %s
+        """,
+        (new_status, order_id)
+    )
+
+    connection.commit()
+
+    cursor.close()
+    connection.close()
+
+    flash("Order status updated successfully!", "success")
+
+    return redirect(url_for("admin_order_details", order_id=order_id))
+
 if __name__ == "__main__":
     app.run(debug=True)
