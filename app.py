@@ -1,7 +1,10 @@
 
 import os
+import csv
+import io
 from dotenv import load_dotenv
 from decimal import Decimal
+from flask import Flask, render_template, make_response
 
 from flask import (
     Flask,
@@ -623,6 +626,60 @@ def admin_dashboard():
         best_selling_products=best_selling_products,
         monthly_sales=monthly_sales
     )
+
+@app.route('/admin/export-sales')
+@admin_required
+def export_sales():
+
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+
+    cursor.execute("""
+        SELECT
+            orders.id AS order_id,
+            orders.name AS customer_name,
+            orders.total,
+            orders.status,
+            orders.created_at
+        FROM orders
+        WHERE orders.status = 'Delivered'
+        ORDER BY orders.created_at DESC
+    """)
+
+    sales = cursor.fetchall()
+
+    cursor.close()
+    connection.close()
+
+    output = io.StringIO()
+
+    writer = csv.writer(output)
+
+    writer.writerow([
+        'Order ID',
+        'Customer Name',
+        'Total (Rs.)',
+        'Status',
+        'Order Date'
+    ])
+
+    for sale in sales:
+        writer.writerow([
+            sale['order_id'],
+            sale['customer_name'],
+            sale['total'],
+            sale['status'],
+            sale['created_at']
+        ])
+
+    response = make_response(output.getvalue())
+
+    response.headers['Content-Type'] = 'text/csv'
+    response.headers['Content-Disposition'] = (
+        'attachment; filename=stylestore_sales_report.csv'
+    )
+
+    return response
 
 @app.route("/admin/products")
 @admin_required
