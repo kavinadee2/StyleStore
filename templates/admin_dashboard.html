@@ -110,6 +110,9 @@
 </section>
 <section class="admin-card">
     <h2>Monthly Sales (Last 6 Months)</h2>
+    <a href="{{ url_for('export_sales') }}" class="btn">
+    Download Sales Report (CSV)
+</a>
 
     <div style="position: relative; height: 350px;">
         <canvas id="monthlySalesChart"></canvas>
