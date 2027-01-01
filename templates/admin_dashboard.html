@@ -30,6 +30,31 @@
 
         <h2>Dashboard Overview</h2>
 
+        <form method="GET" action="{{ url_for('admin_dashboard') }}">
+
+    <label for="date_filter">Filter Sales:</label>
+
+    <select name="date_filter" id="date_filter" onchange="this.form.submit()">
+
+        <option value="today"
+            {% if date_filter == 'today' %}selected{% endif %}>
+            Today
+        </option>
+
+        <option value="7days"
+            {% if date_filter == '7days' %}selected{% endif %}>
+            Last 7 Days
+        </option>
+
+        <option value="30days"
+            {% if date_filter == '30days' %}selected{% endif %}>
+            Last 30 Days
+        </option>
+
+    </select>
+
+</form>
+
         <div class="admin-stats">
 
             <div class="admin-card">
@@ -109,8 +134,8 @@
 
 </section>
 <section class="admin-card">
-    <h2>Monthly Sales (Last 6 Months)</h2>
-    <a href="{{ url_for('export_sales') }}" class="btn">
+    <h2>Monthly Sales (Selected Date Range)</h2>
+    <a href="{{ url_for('export_sales', date_filter=date_filter) }}" class="btn">
     Download Sales Report (CSV)
 </a>
 
