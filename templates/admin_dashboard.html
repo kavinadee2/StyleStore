@@ -23,7 +23,7 @@
     <a href="{{ url_for('admin_orders') }}">Manage Orders</a>
     <a href="{{ url_for('home') }}">View Store</a>
     <a href="{{ url_for('logout') }}">Logout</a>
-      </nav>>
+      </nav>
     </header>
 
     <main class="admin-container">
@@ -31,6 +31,21 @@
         <h2>Dashboard Overview</h2>
 
         <div class="admin-stats">
+
+            <div class="admin-card">
+    <h3>Total Revenue</h3>
+    <h2>Rs. {{ "%.2f"|format(total_revenue) }}</h2>
+</div>
+
+<div class="admin-card">
+    <h3>Completed Orders</h3>
+    <h2>{{ completed_orders }}</h2>
+</div>
+
+<div class="admin-card">
+    <h3>Pending Orders</h3>
+    <h2>{{ pending_orders }}</h2>
+</div>
 
             <div class="admin-card">
                 <h3>Total Products</h3>
@@ -48,8 +63,112 @@
             </div>
 
         </div>
+        <section class="admin-card">
+
+    <h2>Top 5 Best-Selling Products</h2>
+
+    <div class="admin-table-container">
+
+        <table class="admin-table">
+
+            <thead>
+                <tr>
+                    <th>Product Name</th>
+                    <th>Quantity Sold</th>
+                    <th>Revenue</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for product in best_selling_products %}
+
+                <tr>
+                    <td>{{ product.name }}</td>
+                    <td>{{ product.total_sold }}</td>
+                    <td>
+                        Rs. {{ "%.2f"|format(product.product_revenue) }}
+                    </td>
+                </tr>
+
+                {% else %}
+
+                <tr>
+                    <td colspan="3">
+                        No completed sales available yet.
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</section>
+<section class="admin-card">
+    <h2>Monthly Sales (Last 6 Months)</h2>
+
+    <div style="position: relative; height: 350px;">
+        <canvas id="monthlySalesChart"></canvas>
+    </div>
+</section>
 
     </main>
+
+    <!-- Chart.js library -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script id="monthly-sales-data" type="application/json">
+    {{ monthly_sales | tojson }}
+</script>
+
+<script>
+    const monthlySales = JSON.parse(
+        document.getElementById('monthly-sales-data').textContent
+    );
+
+    const months = monthlySales.map(item => item.month);
+    const revenue = monthlySales.map(item => Number(item.monthly_revenue));
+
+    const ctx = document.getElementById('monthlySalesChart');
+
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: months,
+            datasets: [{
+                label: 'Monthly Revenue (Rs.)',
+                data: revenue,
+                borderWidth: 3,
+                tension: 0.3,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    title: {
+                        display: true,
+                        text: 'Revenue (Rs.)'
+                    }
+                },
+                x: {
+                    title: {
+                        display: true,
+                        text: 'Month'
+                    }
+                }
+            }
+        }
+    });
+</script>
+
 
 </body>
 </html>
