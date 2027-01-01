@@ -752,11 +752,13 @@ def admin_customers():
 @admin_required
 def admin_orders():
 
+    search = request.args.get("search", "").strip()
+    status = request.args.get("status", "").strip()
+
     connection = get_db_connection()
     cursor = connection.cursor(dictionary=True)
 
-    cursor.execute(
-        """
+    query = """
         SELECT
             orders.id,
             orders.name,
@@ -768,9 +770,29 @@ def admin_orders():
             users.email
         FROM orders
         JOIN users ON orders.user_id = users.id
-        ORDER BY orders.created_at DESC
+        WHERE 1=1
+    """
+
+    params = []
+
+    if search:
+        query += """
+            AND (
+                CAST(orders.id AS CHAR) LIKE %s
+                OR orders.name LIKE %s
+            )
         """
-    )
+
+        search_value = f"%{search}%"
+        params.extend([search_value, search_value])
+
+    if status:
+        query += " AND orders.status = %s"
+        params.append(status)
+
+    query += " ORDER BY orders.created_at DESC"
+
+    cursor.execute(query, tuple(params))
 
     orders = cursor.fetchall()
 
@@ -779,7 +801,9 @@ def admin_orders():
 
     return render_template(
         "admin_orders.html",
-        orders=orders
+        orders=orders,
+        search=search,
+        selected_status=status
     )
 
 @app.route("/admin/orders/<int:order_id>")
