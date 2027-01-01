@@ -530,19 +530,84 @@ def admin_dashboard():
     connection = get_db_connection()
     cursor = connection.cursor(dictionary=True)
 
-    # Count total products
+    # Total products
     cursor.execute("SELECT COUNT(*) AS total_products FROM products")
     products = cursor.fetchone()
 
-    # Count total customers
+    # Total customers
     cursor.execute(
         "SELECT COUNT(*) AS total_customers FROM users WHERE role = 'customer'"
     )
     customers = cursor.fetchone()
 
-    # Count total orders
+    # Total orders
     cursor.execute("SELECT COUNT(*) AS total_orders FROM orders")
     orders = cursor.fetchone()
+
+    # Total revenue
+    cursor.execute(
+        """
+        SELECT COALESCE(SUM(total), 0) AS total_revenue
+        FROM orders
+        WHERE status = 'Delivered'
+        """
+    )
+    revenue = cursor.fetchone()
+
+    # Completed orders
+    cursor.execute(
+        """
+        SELECT COUNT(*) AS completed_orders
+        FROM orders
+        WHERE status = 'Delivered'
+        """
+    )
+    completed = cursor.fetchone()
+
+    # Pending orders
+    cursor.execute(
+        """
+        SELECT COUNT(*) AS pending_orders
+        FROM orders
+        WHERE status = 'Pending'
+        """
+    )
+    pending = cursor.fetchone()
+
+        # Best-selling products
+    cursor.execute(
+        """
+        SELECT
+            products.name,
+            SUM(order_items.quantity) AS total_sold,
+            SUM(order_items.quantity * order_items.price) AS product_revenue
+        FROM order_items
+        JOIN orders ON order_items.order_id = orders.id
+        JOIN products ON order_items.product_id = products.id
+        WHERE orders.status = 'Delivered'
+        GROUP BY products.id, products.name
+        ORDER BY total_sold DESC
+        LIMIT 5
+        """
+    )
+
+    best_selling_products = cursor.fetchall()
+
+    # Monthly sales for the last 6 months
+    cursor.execute(
+        """
+        SELECT
+            DATE_FORMAT(created_at, '%Y-%m') AS month,
+            SUM(total) AS monthly_revenue
+        FROM orders
+        WHERE status = 'Delivered'
+        AND created_at >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH)
+        GROUP BY DATE_FORMAT(created_at, '%Y-%m')
+        ORDER BY month ASC
+        """
+    )
+
+    monthly_sales = cursor.fetchall()
 
     cursor.close()
     connection.close()
@@ -551,8 +616,14 @@ def admin_dashboard():
         "admin_dashboard.html",
         total_products=products["total_products"],
         total_customers=customers["total_customers"],
-        total_orders=orders["total_orders"]
+        total_orders=orders["total_orders"],
+        total_revenue=revenue["total_revenue"],
+        completed_orders=completed["completed_orders"],
+        pending_orders=pending["pending_orders"],
+        best_selling_products=best_selling_products,
+        monthly_sales=monthly_sales
     )
+
 @app.route("/admin/products")
 @admin_required
 def admin_products():
