@@ -5,6 +5,7 @@ import io
 from dotenv import load_dotenv
 from decimal import Decimal
 from flask import Flask, render_template, make_response
+from datetime import date, timedelta
 
 from flask import (
     Flask,
@@ -533,6 +534,27 @@ def admin_dashboard():
     connection = get_db_connection()
     cursor = connection.cursor(dictionary=True)
 
+    # Get selected date filter
+    date_filter = request.args.get("date_filter", "30days")
+
+    today = date.today()
+
+    if date_filter == "today":
+        start_date = today
+
+    elif date_filter == "7days":
+        start_date = today - timedelta(days=6)
+
+    elif date_filter == "30days":
+        start_date = today - timedelta(days=29)
+
+    else:
+        date_filter = "30days"
+        start_date = today - timedelta(days=29)
+
+    end_date = today
+
+
     # Total products
     cursor.execute("SELECT COUNT(*) AS total_products FROM products")
     products = cursor.fetchone()
@@ -544,16 +566,27 @@ def admin_dashboard():
     customers = cursor.fetchone()
 
     # Total orders
-    cursor.execute("SELECT COUNT(*) AS total_orders FROM orders")
+    cursor.execute(
+        """
+        SELECT COUNT(*) AS total_orders
+        FROM orders
+        WHERE created_at >= %s
+        AND created_at < DATE_ADD(%s, INTERVAL 1 DAY)
+        """,
+        (start_date, end_date)
+    )
     orders = cursor.fetchone()
-
+   
     # Total revenue
     cursor.execute(
         """
         SELECT COALESCE(SUM(total), 0) AS total_revenue
         FROM orders
         WHERE status = 'Delivered'
-        """
+        AND created_at >= %s
+        AND created_at < DATE_ADD(%s, INTERVAL 1 DAY)
+        """,
+        (start_date, end_date)
     )
     revenue = cursor.fetchone()
 
@@ -563,7 +596,10 @@ def admin_dashboard():
         SELECT COUNT(*) AS completed_orders
         FROM orders
         WHERE status = 'Delivered'
-        """
+        AND created_at >= %s
+        AND created_at < DATE_ADD(%s, INTERVAL 1 DAY)
+        """,
+        (start_date, end_date)
     )
     completed = cursor.fetchone()
 
@@ -573,7 +609,10 @@ def admin_dashboard():
         SELECT COUNT(*) AS pending_orders
         FROM orders
         WHERE status = 'Pending'
-        """
+        AND created_at >= %s
+        AND created_at < DATE_ADD(%s, INTERVAL 1 DAY)
+        """,
+        (start_date, end_date)
     )
     pending = cursor.fetchone()
 
@@ -588,15 +627,18 @@ def admin_dashboard():
         JOIN orders ON order_items.order_id = orders.id
         JOIN products ON order_items.product_id = products.id
         WHERE orders.status = 'Delivered'
+        AND orders.created_at >= %s
+        AND orders.created_at < DATE_ADD(%s, INTERVAL 1 DAY)
         GROUP BY products.id, products.name
         ORDER BY total_sold DESC
         LIMIT 5
-        """
+        """,
+        (start_date, end_date)
     )
 
     best_selling_products = cursor.fetchall()
 
-    # Monthly sales for the last 6 months
+    # Monthly sales for the selected date range
     cursor.execute(
         """
         SELECT
@@ -604,10 +646,12 @@ def admin_dashboard():
             SUM(total) AS monthly_revenue
         FROM orders
         WHERE status = 'Delivered'
-        AND created_at >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH)
+        AND created_at >= %s
+        AND created_at < DATE_ADD(%s, INTERVAL 1 DAY)
         GROUP BY DATE_FORMAT(created_at, '%Y-%m')
         ORDER BY month ASC
-        """
+        """,
+        (start_date, end_date)
     )
 
     monthly_sales = cursor.fetchall()
@@ -624,17 +668,39 @@ def admin_dashboard():
         completed_orders=completed["completed_orders"],
         pending_orders=pending["pending_orders"],
         best_selling_products=best_selling_products,
-        monthly_sales=monthly_sales
+        monthly_sales=monthly_sales,
+        date_filter=date_filter
     )
 
 @app.route('/admin/export-sales')
 @admin_required
 def export_sales():
 
+    # Get selected date filter
+    date_filter = request.args.get("date_filter", "30days")
+
+    today = date.today()
+
+    if date_filter == "today":
+        start_date = today
+
+    elif date_filter == "7days":
+        start_date = today - timedelta(days=6)
+
+    elif date_filter == "30days":
+        start_date = today - timedelta(days=29)
+
+    else:
+        date_filter = "30days"
+        start_date = today - timedelta(days=29)
+
+    end_date = today
+
     connection = get_db_connection()
     cursor = connection.cursor(dictionary=True)
 
-    cursor.execute("""
+    cursor.execute(
+        """
         SELECT
             orders.id AS order_id,
             orders.name AS customer_name,
@@ -643,8 +709,12 @@ def export_sales():
             orders.created_at
         FROM orders
         WHERE orders.status = 'Delivered'
+        AND orders.created_at >= %s
+        AND orders.created_at < DATE_ADD(%s, INTERVAL 1 DAY)
         ORDER BY orders.created_at DESC
-    """)
+        """,
+        (start_date, end_date)
+    )
 
     sales = cursor.fetchall()
 
