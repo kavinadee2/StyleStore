@@ -722,6 +722,31 @@ def delete_product(product_id):
         connection.close()
 
     return redirect(url_for("admin_products"))
+@app.route("/admin/customers")
+@admin_required
+def admin_customers():
+
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+
+    cursor.execute(
+        """
+        SELECT id, name, email, created_at
+        FROM users
+        WHERE role = 'customer'
+        ORDER BY created_at DESC
+        """
+    )
+
+    customers = cursor.fetchall()
+
+    cursor.close()
+    connection.close()
+
+    return render_template(
+        "admin_customers.html",
+        customers=customers
+    )
 
 if __name__ == "__main__":
     app.run(debug=True)
