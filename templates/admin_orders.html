@@ -21,6 +21,63 @@
 
         <h2>Customer Orders</h2>
 
+        <form method="GET"
+      action="{{ url_for('admin_orders') }}"
+      class="admin-form">
+
+    <label for="search">Search Orders</label>
+
+    <input
+        type="text"
+        id="search"
+        name="search"
+        placeholder="Enter Order ID or Customer Name"
+        value="{{ search }}"
+    >
+
+    <label for="status">Filter by Status</label>
+
+    <select name="status" id="status">
+
+        <option value="">All Orders</option>
+
+        <option value="Pending"
+            {% if selected_status == 'Pending' %}selected{% endif %}>
+            Pending
+        </option>
+
+        <option value="Processing"
+            {% if selected_status == 'Processing' %}selected{% endif %}>
+            Processing
+        </option>
+
+        <option value="Shipped"
+            {% if selected_status == 'Shipped' %}selected{% endif %}>
+            Shipped
+        </option>
+
+        <option value="Delivered"
+            {% if selected_status == 'Delivered' %}selected{% endif %}>
+            Delivered
+        </option>
+
+        <option value="Cancelled"
+            {% if selected_status == 'Cancelled' %}selected{% endif %}>
+            Cancelled
+        </option>
+
+    </select>
+
+    <button type="submit" class="admin-add-button">
+        Search
+    </button>
+
+    <a href="{{ url_for('admin_orders') }}">
+        Clear Filters
+    </a>
+
+</form>
+
         <a href="{{ url_for('admin_dashboard') }}"
            class="admin-add-button">
             Back to Dashboard
