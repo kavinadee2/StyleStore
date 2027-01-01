@@ -17,9 +17,12 @@
         <p>Welcome to the Admin Dashboard</p>
 
         <nav>
-            <a href="{{ url_for('home') }}">View Store</a>
-            <a href="{{ url_for('logout') }}">Logout</a>
-        </nav>
+    <a href="{{ url_for('admin_dashboard') }}">Dashboard</a>
+    <a href="{{ url_for('admin_products') }}">Manage Products</a>
+    <a href="{{ url_for('admin_customers') }}">Manage Customers</a>
+    <a href="{{ url_for('home') }}">View Store</a>
+    <a href="{{ url_for('logout') }}">Logout</a>
+      </nav>>
     </header>
 
     <main class="admin-container">
